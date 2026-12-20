@@ -74,3 +74,8 @@
 ## デプロイ
 
 main へ push → Vercel（自動）／`vercel --prod`。env（URL/anon/service_role/BASIC_AUTH_*）は Vercel に登録済み。DB 変更は `supabase db push`（realtime非対応のため確認プロンプトは `yes |`）。
+
+## 完了の条件とレビュー
+
+- 完了の条件は、`scripts/check.sh` が通り、`.claude/skills/verify/SKILL.md` の手順で動作を確かめ、その出力を報告することである。
+- レビューの基準は `REVIEW.md` にある。チェックが誤っている、または到達できない場合は、回避せずに止まって報告する。
