@@ -1,0 +1,280 @@
+'use client'
+
+// 大会一覧のブラウザ（クライアント）。
+// ・カテゴリ（部会）で絞り込み（すべて＋各 division）。
+// ・カデット/ジュニアを選んだときだけ「地区」絞り込みの枠を表示（議事録: 最初から枠を確保）。
+//   地区名・大会データは後日投入のため、現状は枠のみ（非機能・準備中の注記つき）。
+// ・年度（fiscal_year）内を「月」でグループ化し、年度の月順（4月→翌3月）に月見出しで区切る。
+//   年ズレの原データ誤記があるため、暫定は event_date の「月」基準でグループ化。
+import Link from 'next/link'
+import { useMemo, useState } from 'react'
+import { CalendarDays, ChevronRight, MapPin } from 'lucide-react'
+import { GAME_STATUS_LABEL, type GameStatus } from '@/lib/docs'
+
+export type GameRow = {
+  id: string
+  title: string
+  eventDate: string | null
+  fiscalYear: number
+  divisionName: string | null
+  divisionSlug: string | null
+  status: GameStatus
+}
+
+// 部会カテゴリ（divisions の sort_order 準拠）。district=true は地区予選の概念があるもの。
+// 未投入カテゴリも選択可能にして枠（特に地区枠）を確保する。
+const CATEGORIES: { slug: string; name: string; district?: boolean }[] = [
+  { slug: 'all', name: 'すべて' },
+  { slug: 'ippan', name: '一般' },
+  { slug: 'junior', name: 'ジュニア', district: true },
+  { slug: 'cadet', name: 'カデット', district: true },
+  { slug: 'hopes', name: 'ホープス' },
+  { slug: 'ladies', name: 'レディース' },
+  { slug: 'large', name: 'ラージ' },
+]
+
+// 地区の枠（茨城県の地区区分）。※現状は枠のみ・データ投入後に有効化。
+const DISTRICTS: { key: string; name: string }[] = [
+  { key: 'all', name: 'すべて' },
+  { key: 'chuo', name: '中央' },
+  { key: 'kenpoku', name: '県北' },
+  { key: 'kennan', name: '県南' },
+  { key: 'kensei', name: '県西' },
+  { key: 'kento', name: '県東' },
+]
+
+// 年度は 4月→翌3月。月見出しの並び順。
+const FY_MONTH_ORDER = [4, 5, 6, 7, 8, 9, 10, 11, 12, 1, 2, 3]
+
+export function GamesBrowser({ rows }: { rows: GameRow[] }) {
+  const [category, setCategory] = useState('all')
+  const [district, setDistrict] = useState('all')
+
+  const activeCat = CATEGORIES.find((c) => c.slug === category)
+  const showDistrict = !!activeCat?.district
+
+  // カテゴリで絞り込み（地区はデータ未投入のため現状フィルタに使わない＝枠のみ）。
+  const filtered = useMemo(
+    () =>
+      category === 'all'
+        ? rows
+        : rows.filter((r) => r.divisionSlug === category),
+    [rows, category],
+  )
+
+  // 年度（降順）→ 月（年度の月順）でグループ化。
+  const years = useMemo(() => {
+    const byYear = new Map<number, GameRow[]>()
+    for (const r of filtered) {
+      const a = byYear.get(r.fiscalYear) ?? []
+      a.push(r)
+      byYear.set(r.fiscalYear, a)
+    }
+    return [...byYear.keys()]
+      .sort((a, b) => b - a)
+      .map((year) => {
+        const items = byYear.get(year)!
+        const byMonth = new Map<number, GameRow[]>()
+        const noDate: GameRow[] = []
+        for (const r of items) {
+          const m = r.eventDate ? Number(r.eventDate.slice(5, 7)) : null
+          if (!m) noDate.push(r)
+          else byMonth.set(m, [...(byMonth.get(m) ?? []), r])
+        }
+        const months = FY_MONTH_ORDER.filter((m) => byMonth.has(m)).map(
+          (m) => ({
+            month: m,
+            items: byMonth
+              .get(m)!
+              .slice()
+              .sort((a, b) =>
+                (a.eventDate ?? '').localeCompare(b.eventDate ?? ''),
+              ),
+          }),
+        )
+        return { year, months, noDate }
+      })
+  }, [filtered])
+
+  return (
+    <div>
+      {/* カテゴリ（部会）絞り込み */}
+      <nav aria-label="カテゴリで絞り込み" className="mb-4">
+        <div className="-mx-4 flex [scrollbar-width:none] gap-2 overflow-x-auto px-4 pb-1 md:mx-0 md:flex-wrap md:px-0 [&::-webkit-scrollbar]:hidden">
+          {CATEGORIES.map((c) => (
+            <Chip
+              key={c.slug}
+              active={category === c.slug}
+              onClick={() => {
+                setCategory(c.slug)
+                setDistrict('all')
+              }}
+            >
+              {c.name}
+            </Chip>
+          ))}
+        </div>
+      </nav>
+
+      {/* 地区絞り込み（カデット・ジュニア選択時のみ・現状は枠） */}
+      {showDistrict && (
+        <section
+          aria-label="地区で絞り込み"
+          className="mb-6 rounded-lg border border-hairline bg-primary/[0.03] p-3"
+        >
+          <div className="mb-2 flex items-center gap-1.5 text-sm font-medium text-ink-muted">
+            <MapPin className="size-4 text-primary" aria-hidden />
+            地区で絞り込み
+            <span className="rounded-full bg-[#f0f0f0] px-2 py-0.5 text-xs font-medium text-ink-muted">
+              準備中
+            </span>
+          </div>
+          <div className="-mx-3 flex [scrollbar-width:none] gap-2 overflow-x-auto px-3 pb-1 md:mx-0 md:flex-wrap md:px-0 [&::-webkit-scrollbar]:hidden">
+            {DISTRICTS.map((d) => (
+              <Chip
+                key={d.key}
+                active={district === d.key}
+                onClick={() => setDistrict(d.key)}
+                small
+              >
+                {d.name}
+              </Chip>
+            ))}
+          </div>
+          <p className="mt-2 text-xs text-ink-muted">
+            ※地区別の大会データは今後投入予定です（現在は絞り込みの枠のみ）。
+          </p>
+        </section>
+      )}
+
+      {/* 年度 → 月 グループ */}
+      {years.map((y) => (
+        <section key={y.year} className="mb-10">
+          <h2 className="mb-4 text-[1.3rem] font-semibold tracking-[-0.01em]">
+            {y.year}年度
+          </h2>
+          {y.months.map((mg) => (
+            <div key={mg.month} className="mb-6 last:mb-0">
+              <h3 className="mb-2 flex items-baseline gap-2 border-l-4 border-primary pl-3 text-[1.05rem] font-semibold text-primary">
+                {mg.month}月
+                <span className="text-xs font-normal text-ink-muted">
+                  {mg.items.length}件
+                </span>
+              </h3>
+              <GameList rows={mg.items} />
+            </div>
+          ))}
+          {y.noDate.length > 0 && (
+            <div className="mb-6">
+              <h3 className="mb-2 border-l-4 border-ink-faint pl-3 text-[1.05rem] font-semibold text-ink-muted">
+                日程調整中
+              </h3>
+              <GameList rows={y.noDate} />
+            </div>
+          )}
+        </section>
+      ))}
+
+      {filtered.length === 0 && (
+        <p className="rounded-xl border border-dashed border-surface-muted bg-card py-10 text-center text-ink-muted">
+          {showDistrict
+            ? 'この部会の大会データは今後投入予定です（準備中）。'
+            : '該当する大会はありません。'}
+        </p>
+      )}
+    </div>
+  )
+}
+
+function GameList({ rows }: { rows: GameRow[] }) {
+  return (
+    <ul className="overflow-hidden rounded-xl border border-hairline bg-card">
+      {rows.map((g) => (
+        <li key={g.id} className="border-b border-hairline last:border-b-0">
+          <Link
+            href={`/games/${g.id}`}
+            className="group flex flex-col gap-1.5 px-4 py-4 transition-colors hover:bg-primary/5 sm:flex-row sm:items-center sm:gap-4 md:px-5"
+          >
+            <span className="flex shrink-0 flex-wrap items-center gap-2 sm:w-60">
+              <StatusBadge status={g.status} />
+              <span className="inline-flex items-center gap-1 text-sm font-medium text-ink-muted">
+                <CalendarDays
+                  className="size-4 shrink-0 text-ink-faint"
+                  aria-hidden
+                />
+                {g.eventDate ? formatDate(g.eventDate) : '日程調整中'}
+              </span>
+            </span>
+            <span className="min-w-0 flex-1 leading-snug font-medium text-ink group-hover:text-primary">
+              {g.divisionName && (
+                <span className="mr-2 rounded-full bg-primary/10 px-2.5 py-0.5 align-middle text-sm font-medium text-primary">
+                  {g.divisionName}
+                </span>
+              )}
+              {g.title}
+            </span>
+            {g.status === 'published' ? (
+              <span className="shrink-0 rounded-lg bg-primary px-3 py-1.5 text-sm font-semibold text-primary-foreground">
+                結果
+              </span>
+            ) : (
+              <ChevronRight
+                className="hidden size-5 shrink-0 text-ink-faint transition-transform group-hover:translate-x-0.5 group-hover:text-primary sm:block"
+                aria-hidden
+              />
+            )}
+          </Link>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+function Chip({
+  active,
+  onClick,
+  small,
+  children,
+}: {
+  active: boolean
+  onClick: () => void
+  small?: boolean
+  children: React.ReactNode
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-pressed={active}
+      className={[
+        'inline-flex shrink-0 items-center rounded-full border font-medium transition-colors',
+        small ? 'min-h-[36px] px-3.5 text-sm' : 'min-h-[40px] px-4 text-sm',
+        'focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1',
+        active
+          ? 'border-primary bg-primary text-primary-foreground'
+          : 'border-surface-muted bg-card text-ink hover:border-primary hover:text-primary',
+      ].join(' ')}
+    >
+      {children}
+    </button>
+  )
+}
+
+function StatusBadge({ status }: { status: GameStatus }) {
+  const cls =
+    status === 'published'
+      ? 'bg-primary text-primary-foreground'
+      : status === 'awaiting'
+        ? 'bg-[#f0f0f0] text-ink-muted'
+        : 'border border-primary/40 bg-primary/5 text-primary'
+  return (
+    <span className={`rounded-full px-2.5 py-0.5 font-medium ${cls}`}>
+      {GAME_STATUS_LABEL[status]}
+    </span>
+  )
+}
+
+function formatDate(d: string): string {
+  const [y, m, day] = d.split('-')
+  return `${y}年${Number(m)}月${Number(day)}日`
+}
