@@ -16,7 +16,6 @@ import {
 } from '@/lib/queries'
 import { gameStatus, GAME_STATUS_LABEL, type GameStatus } from '@/lib/docs'
 import type { Announcement, Game, GameUpdate } from '@/lib/types'
-import { TopNavSentinel } from '@/components/TopNavReveal'
 
 export const dynamic = 'force-dynamic'
 
@@ -102,9 +101,6 @@ export default async function Home() {
               desc="申込書・様式などの資料"
             />
           </div>
-          {/* KV中央メニュー（入口カード）末尾のセンチネル。これが viewport 上端を抜けたら
-              上部グローバルナビを固定スライドダウン表示（挙動のみ・レイアウト非干渉の高さ0）。 */}
-          <TopNavSentinel />
         </div>
       </section>
 
