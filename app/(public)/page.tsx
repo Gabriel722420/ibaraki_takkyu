@@ -16,6 +16,7 @@ import {
 } from '@/lib/queries'
 import { gameStatus, GAME_STATUS_LABEL, type GameStatus } from '@/lib/docs'
 import type { Announcement, Game, GameUpdate } from '@/lib/types'
+import { TopCardsSentinel } from '@/components/PublicHeader'
 
 export const dynamic = 'force-dynamic'
 
@@ -101,6 +102,9 @@ export default async function Home() {
               desc="申込書・様式などの資料"
             />
           </div>
+          {/* KV中央カード末尾のセンチネル。1段目下端を抜けたら 2段目(グロナビ)を
+              1段目直下へスライドダウン固定表示（レイアウト非干渉の高さ0）。 */}
+          <TopCardsSentinel />
         </div>
       </section>
 

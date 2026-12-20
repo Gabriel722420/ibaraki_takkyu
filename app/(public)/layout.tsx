@@ -1,23 +1,25 @@
-import { SiteHeader } from '@/components/SiteHeader'
+import { cookies } from 'next/headers'
 import { SiteFooter } from '@/components/SiteFooter'
-import { HeaderSticky } from '@/components/HeaderSticky'
+import { PublicHeaderProvider, PublicHeader } from '@/components/PublicHeader'
 
-// 公開サイトの共通レイアウト（青帯ヘッダー・グロナビ・文字サイズ切替・フッター）。
-// 従来のルートlayoutの「顔」をこのグループに移設（URLは不変）。
-// TOPはヘッダーを最上部から常時固定（HeaderSticky が / で sticky 化）。
-// 下層は素通し＝従来どおりの静的フロー。SiteHeader は全ページ共通で不変。
-export default function PublicLayout({
+// 公開サイトの共通レイアウト（2段ヘッダー・文字サイズ切替・フッター）。
+// 1段目(ロゴ段)は TOP・下層とも常時表示（TOPは sticky 固定）。
+// 2段目(グロナビ)は TOP のみスクロールで出し入れ、下層は従来どおり常時表示。
+export default async function PublicLayout({
   children,
 }: {
   children: React.ReactNode
 }) {
+  // 文字サイズ切替の初期値（公開側UD）。1段目の TextSizeToggle に渡す。
+  const size = ((await cookies()).get('textsize')?.value ?? 'normal') as
+    'normal' | 'large' | 'xlarge'
   return (
-    <div className="site flex min-h-screen flex-col">
-      <HeaderSticky>
-        <SiteHeader />
-      </HeaderSticky>
-      <div className="flex-1">{children}</div>
-      <SiteFooter />
-    </div>
+    <PublicHeaderProvider>
+      <div className="site flex min-h-screen flex-col">
+        <PublicHeader size={size} />
+        <div className="flex-1">{children}</div>
+        <SiteFooter />
+      </div>
+    </PublicHeaderProvider>
   )
 }
