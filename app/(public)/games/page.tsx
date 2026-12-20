@@ -3,6 +3,7 @@ import { CalendarDays, ChevronRight } from 'lucide-react'
 import { listGamesForYearList } from '@/lib/queries'
 import { gameStatus, GAME_STATUS_LABEL, type GameStatus } from '@/lib/docs'
 import type { Game } from '@/lib/types'
+import { PilotBanner } from '@/components/PilotBanner'
 
 export const dynamic = 'force-dynamic'
 
@@ -23,6 +24,7 @@ export default async function GamesPage() {
 
   return (
     <main className="mx-auto max-w-6xl px-4 py-8 md:px-6 md:py-10 lg:px-8">
+      <PilotBanner />
       <h1 className="mb-6 border-l-4 border-primary pl-3 text-[1.45rem] font-medium tracking-[-0.02em]">
         大会情報
       </h1>

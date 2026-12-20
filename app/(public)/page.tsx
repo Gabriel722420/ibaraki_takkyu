@@ -17,6 +17,7 @@ import {
 import { gameStatus, GAME_STATUS_LABEL, type GameStatus } from '@/lib/docs'
 import type { Announcement, Game, GameUpdate } from '@/lib/types'
 import { TopCardsSentinel } from '@/components/PublicHeader'
+import { PilotBanner } from '@/components/PilotBanner'
 
 export const dynamic = 'force-dynamic'
 
@@ -37,6 +38,10 @@ export default async function Home() {
 
   return (
     <main>
+      {/* パイロット版の注記（常時表示）。KVの直前＝最上部に目立つ形で置く。 */}
+      <div className="mx-auto max-w-6xl px-4 pt-6 md:px-6 lg:px-8">
+        <PilotBanner />
+      </div>
       {/* 1. ヒーロー：実写の卓球台・ネット（人物なし / AI生成しない）を #133e96 の
           ブランドウォッシュで敷く。左は濃く＝白文字を保護、右は薄め＝写真を見せる。
           出典: Pexels(Julia Dibrova) / Pexels License・public/hero-table.jpg にセルフホスト。
