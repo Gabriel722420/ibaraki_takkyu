@@ -16,6 +16,7 @@ import {
 } from '@/lib/queries'
 import { gameStatus, GAME_STATUS_LABEL, type GameStatus } from '@/lib/docs'
 import type { Announcement, Game, GameUpdate } from '@/lib/types'
+import { TopNavSentinel } from '@/components/TopNavReveal'
 
 export const dynamic = 'force-dynamic'
 
@@ -80,7 +81,9 @@ export default async function Home() {
             />
             <EntryCard
               href="/registration"
-              icon={<ClipboardList className="size-[22px] sm:size-7" aria-hidden />}
+              icon={
+                <ClipboardList className="size-[22px] sm:size-7" aria-hidden />
+              }
               label="登録・資格情報"
               desc="選手登録・各種様式"
             />
@@ -92,11 +95,16 @@ export default async function Home() {
             />
             <EntryCard
               href="/registration"
-              icon={<FolderOpen className="size-[22px] sm:size-7" aria-hidden />}
+              icon={
+                <FolderOpen className="size-[22px] sm:size-7" aria-hidden />
+              }
               label="各種資料"
               desc="申込書・様式などの資料"
             />
           </div>
+          {/* KV中央メニュー（入口カード）末尾のセンチネル。これが viewport 上端を抜けたら
+              上部グローバルナビを固定スライドダウン表示（挙動のみ・レイアウト非干渉の高さ0）。 */}
+          <TopNavSentinel />
         </div>
       </section>
 
@@ -163,13 +171,17 @@ export default async function Home() {
             {/* 右：⑤ お知らせ(NEWS＝連盟の新規お知らせのみ・掲載365日)。②の1列リストUIを流用。
                 移行2049件は wp_post_id を持つため混ざらない。カテゴリチップは全お知らせ閲覧への導線。 */}
             <div>
-              <SectionHeading href="/news" label="お知らせ" more="おしらせ一覧" />
+              <SectionHeading
+                href="/news"
+                label="お知らせ"
+                more="おしらせ一覧"
+              />
 
               {/* カテゴリ導線：Airbnb型の横スクロール1行ストリップ（平板な折返しを避ける） */}
               {topCats.length > 0 && (
                 <nav
                   aria-label="おしらせのカテゴリ"
-                  className="-mx-4 mb-5 flex gap-2 overflow-x-auto px-4 pb-1 md:mx-0 md:px-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+                  className="-mx-4 mb-5 flex [scrollbar-width:none] gap-2 overflow-x-auto px-4 pb-1 md:mx-0 md:px-0 [&::-webkit-scrollbar]:hidden"
                 >
                   <CatChip href="/news" label="すべて" accent />
                   {topCats.map((c) => (
