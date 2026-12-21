@@ -83,12 +83,28 @@ export default async function GameDetail({
                       <span className="text-sm text-ink-muted">{dm.venue}</span>
                     )}
                   </h3>
-                  {dm.documents.length > 0 ? (
-                    <DocGroups documents={dm.documents} nested />
-                  ) : (
+                  {dm.documents.length === 0 && !dm.notes ? (
                     <p className="text-sm text-ink-muted">
                       要項・組合せは準備中です。
                     </p>
+                  ) : (
+                    <>
+                      {/* 要項・組合せ等（PDF） */}
+                      {dm.documents.length > 0 && (
+                        <DocGroups documents={dm.documents} nested />
+                      )}
+                      {/* 周知事項・連絡事項（地区ごとのテキスト） */}
+                      {dm.notes && (
+                        <div className="mt-3 rounded-lg border border-hairline bg-card p-3">
+                          <h4 className="mb-1 text-sm font-semibold text-ink">
+                            周知事項・連絡
+                          </h4>
+                          <p className="text-sm whitespace-pre-line text-ink-muted">
+                            {dm.notes}
+                          </p>
+                        </div>
+                      )}
+                    </>
                   )}
                 </div>
               ))}

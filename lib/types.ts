@@ -126,6 +126,7 @@ export type DistrictMatch = {
   district: string // 中央/県北/県南/県西/県東
   event_date: string | null
   venue: string | null
+  notes: string | null // 周知事項・連絡事項（テキスト）
   sort_order: number
 }
 
