@@ -8,7 +8,7 @@
 //   年ズレの原データ誤記があるため、暫定は event_date の「月」基準でグループ化。
 import Link from 'next/link'
 import { useMemo, useState } from 'react'
-import { CalendarDays, ChevronRight, MapPin } from 'lucide-react'
+import { CalendarDays, ChevronRight, FileText, MapPin } from 'lucide-react'
 import { GAME_STATUS_LABEL, type GameStatus } from '@/lib/docs'
 
 export type GameRow = {
@@ -44,6 +44,11 @@ const DISTRICTS: { key: string; name: string }[] = [
   { key: '県西', name: '県西' },
   { key: '県東', name: '県東' },
 ]
+
+// 地区名のみ（「すべて」を除く5区分）。一覧カードの地区予選チップ列に使う。
+const DISTRICT_NAMES = DISTRICTS.filter((d) => d.key !== 'all').map(
+  (d) => d.name,
+)
 
 // 年度は 4月→翌3月。月見出しの並び順。
 const FY_MONTH_ORDER = [4, 5, 6, 7, 8, 9, 10, 11, 12, 1, 2, 3]
@@ -238,45 +243,43 @@ function GameList({ rows }: { rows: GameRow[] }) {
   )
 }
 
-// 地区予選あり を一覧で明示するストリップ（基調色 #133e96 系）。
-// データ状況で出し分け：district_matches あり＝地区チップ＋「地区予選を見る」導線／
-// has_district=true だが 0件＝「地区予選あり（準備中）」。
+// 地区予選を「地区の並び（構造）」で見せるストリップ（基調色 #133e96 系）。
+// 5地区を常にチップで列挙し、実データ(district_matches)がある地区＝要項・組合せへのリンク（濃紺）、
+// まだ無い地区＝淡色の「準備中」チップ。テキストの長い注記は置かず、形で伝える。
 function DistrictStrip({ g }: { g: GameRow }) {
-  const ready = g.districts.length > 0
+  const have = new Set(g.districts)
   return (
     <div className="border-t border-primary/15 bg-primary/[0.04] px-4 py-2.5 md:px-5">
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-        <span className="inline-flex items-center gap-1 text-sm font-semibold text-primary">
+      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
+        <span className="inline-flex shrink-0 items-center gap-1 text-sm font-semibold text-primary">
           <MapPin className="size-4" aria-hidden />
-          地区予選あり{!ready && '（準備中）'}
+          地区予選
         </span>
-        {ready && (
-          <span className="flex flex-wrap items-center gap-1.5">
-            {g.districts.map((d) => (
+        <span className="flex flex-wrap items-center gap-1.5">
+          {DISTRICT_NAMES.map((d) =>
+            have.has(d) ? (
+              // 実データあり：要項・組合せ（詳細の地区予選セクション）へのリンク
+              <Link
+                key={d}
+                href={`/games/${g.id}#district-matches`}
+                className="inline-flex items-center gap-1 rounded-full bg-primary px-2.5 py-0.5 text-xs font-semibold text-primary-foreground transition-opacity hover:opacity-90"
+              >
+                <FileText className="size-3" aria-hidden />
+                {d}
+              </Link>
+            ) : (
+              // まだ無い地区：淡色の準備中チップ（枠として5地区を見せる）
               <span
                 key={d}
-                className="rounded-full border border-primary/30 bg-card px-2 py-0.5 text-xs font-medium text-primary"
+                className="inline-flex items-center gap-1 rounded-full border border-dashed border-surface-muted bg-card px-2.5 py-0.5 text-xs font-medium text-ink-faint"
               >
                 {d}
+                <span className="text-[0.625rem]">準備中</span>
               </span>
-            ))}
-          </span>
-        )}
-        {ready && (
-          <Link
-            href={`/games/${g.id}#district-matches`}
-            className="ml-auto inline-flex items-center gap-0.5 text-sm font-semibold text-primary underline-offset-4 hover:underline"
-          >
-            地区予選を見る
-            <ChevronRight className="size-4" aria-hidden />
-          </Link>
-        )}
+            ),
+          )}
+        </span>
       </div>
-      <p className="mt-1 text-xs text-ink-muted">
-        {ready
-          ? 'この大会には地区予選があります。'
-          : 'この大会には地区予選があります（詳細は順次掲載）。'}
-      </p>
     </div>
   )
 }
