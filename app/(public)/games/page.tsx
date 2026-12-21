@@ -19,6 +19,7 @@ export default async function GamesPage() {
     divisionName: g.division?.name ?? null,
     divisionSlug: g.division?.slug ?? null,
     hasDistrict: g.has_district,
+    districts: g.districts,
     status: gameStatus({
       eventDate: g.event_date,
       hasResult: g.hasResult,

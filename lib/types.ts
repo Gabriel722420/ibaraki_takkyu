@@ -116,6 +116,22 @@ export type GameDocument = {
   sort_order: number
   is_published: boolean
   created_at: string // 掲載日の基点（詳細結果の365日非表示に使用）
+  district_match_id: string | null // null=県予選直下／値あり=その地区予選の資料
+}
+
+// 地区予選（ジュニア・カデットの県予選ごとに 0〜5 件）。各地区に資料がぶら下がる。
+export type DistrictMatch = {
+  id: string
+  game_id: string
+  district: string // 中央/県北/県南/県西/県東
+  event_date: string | null
+  venue: string | null
+  sort_order: number
+}
+
+// 詳細ページ用：地区予選＋その資料
+export type DistrictMatchWithDocs = DistrictMatch & {
+  documents: GameDocument[]
 }
 
 // ④ 大会情報更新履歴（手入力メッセージ＋部門タグ＋掲載日）。TOP表示は掲載30日で非表示。

@@ -19,6 +19,7 @@ export type GameRow = {
   divisionName: string | null
   divisionSlug: string | null
   hasDistrict: boolean
+  districts: string[] // その県予選が持つ地区予選の地区（地区絞り込み用）
   status: GameStatus
 }
 
@@ -34,14 +35,14 @@ const CATEGORIES: { slug: string; name: string; district?: boolean }[] = [
   { slug: 'large', name: 'ラージ' },
 ]
 
-// 地区の枠（茨城県の地区区分）。※現状は枠のみ・データ投入後に有効化。
+// 地区区分（茨城県・5区分）。key は DB の district 値（日本語名）と一致させる。
 const DISTRICTS: { key: string; name: string }[] = [
   { key: 'all', name: 'すべて' },
-  { key: 'chuo', name: '中央' },
-  { key: 'kenpoku', name: '県北' },
-  { key: 'kennan', name: '県南' },
-  { key: 'kensei', name: '県西' },
-  { key: 'kento', name: '県東' },
+  { key: '中央', name: '中央' },
+  { key: '県北', name: '県北' },
+  { key: '県南', name: '県南' },
+  { key: '県西', name: '県西' },
+  { key: '県東', name: '県東' },
 ]
 
 // 年度は 4月→翌3月。月見出しの並び順。
@@ -54,14 +55,18 @@ export function GamesBrowser({ rows }: { rows: GameRow[] }) {
   const activeCat = CATEGORIES.find((c) => c.slug === category)
   const showDistrict = !!activeCat?.district
 
-  // カテゴリで絞り込み（地区はデータ未投入のため現状フィルタに使わない＝枠のみ）。
-  const filtered = useMemo(
-    () =>
+  // カテゴリ絞り込み＋（地区カテゴリのみ）地区絞り込み。
+  // 地区は「その地区の地区予選(district_matches)を持つ県予選」を残す。実データ投入までは0件になり得る。
+  const filtered = useMemo(() => {
+    let r =
       category === 'all'
         ? rows
-        : rows.filter((r) => r.divisionSlug === category),
-    [rows, category],
-  )
+        : rows.filter((x) => x.divisionSlug === category)
+    if (showDistrict && district !== 'all') {
+      r = r.filter((x) => x.districts.includes(district))
+    }
+    return r
+  }, [rows, category, showDistrict, district])
 
   // 年度（降順）→ 月（年度の月順）でグループ化。
   const years = useMemo(() => {
@@ -126,9 +131,6 @@ export function GamesBrowser({ rows }: { rows: GameRow[] }) {
           <div className="mb-2 flex items-center gap-1.5 text-sm font-medium text-ink-muted">
             <MapPin className="size-4 text-primary" aria-hidden />
             地区で絞り込み
-            <span className="rounded-full bg-[#f0f0f0] px-2 py-0.5 text-xs font-medium text-ink-muted">
-              準備中
-            </span>
           </div>
           <div className="-mx-3 flex [scrollbar-width:none] gap-2 overflow-x-auto px-3 pb-1 md:mx-0 md:flex-wrap md:px-0 [&::-webkit-scrollbar]:hidden">
             {DISTRICTS.map((d) => (
@@ -143,7 +145,7 @@ export function GamesBrowser({ rows }: { rows: GameRow[] }) {
             ))}
           </div>
           <p className="mt-2 text-xs text-ink-muted">
-            ※地区別の大会データは今後投入予定です（現在は絞り込みの枠のみ）。
+            ※地区予選の詳細（要項・組合せ等）は順次追加予定です。
           </p>
         </section>
       )}
@@ -178,9 +180,11 @@ export function GamesBrowser({ rows }: { rows: GameRow[] }) {
 
       {filtered.length === 0 && (
         <p className="rounded-xl border border-dashed border-surface-muted bg-card py-10 text-center text-ink-muted">
-          {showDistrict
-            ? 'この部会の大会データは今後投入予定です（準備中）。'
-            : '該当する大会はありません。'}
+          {showDistrict && district !== 'all'
+            ? 'この地区の地区予選データは順次追加予定です。'
+            : showDistrict
+              ? 'この部会の大会データは今後投入予定です。'
+              : '該当する大会はありません。'}
         </p>
       )}
     </div>

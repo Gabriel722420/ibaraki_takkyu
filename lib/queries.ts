@@ -4,6 +4,8 @@ import type {
   Announcement,
   Category,
   Division,
+  DistrictMatch,
+  DistrictMatchWithDocs,
   Form,
   FormField,
   Game,
@@ -30,7 +32,11 @@ export async function getFormAdmin(id: string): Promise<{
 }> {
   const supabase = await createClient()
   const [{ data: form }, { data: fields }] = await Promise.all([
-    supabase.from('forms').select('*, game:games(id, title)').eq('id', id).single(),
+    supabase
+      .from('forms')
+      .select('*, game:games(id, title)')
+      .eq('id', id)
+      .single(),
     supabase
       .from('form_fields')
       .select('*')
@@ -77,7 +83,8 @@ export async function getSettings(
   const out: Record<string, string> = {}
   for (const row of data ?? []) {
     const v = (row as { key: string; value: unknown }).value
-    out[(row as { key: string }).key] = typeof v === 'string' ? v : String(v ?? '')
+    out[(row as { key: string }).key] =
+      typeof v === 'string' ? v : String(v ?? '')
   }
   return out
 }
@@ -223,7 +230,9 @@ export async function listAnnouncements(
 
 // 詳細：公開のみ
 // id は wp_post_id（数字のみ＝正規の短縮URL）または UUID（旧URL・新規投稿）を受け付ける。
-export async function getAnnouncement(id: string): Promise<Announcement | null> {
+export async function getAnnouncement(
+  id: string,
+): Promise<Announcement | null> {
   const supabase = await createClient()
   const byWpId = /^\d+$/.test(id)
   const { data } = await supabase
@@ -429,7 +438,9 @@ export async function listGameUpdatesAdmin(): Promise<GameUpdate[]> {
   return (data ?? []) as unknown as GameUpdate[]
 }
 
-export async function getGameUpdateAdmin(id: string): Promise<GameUpdate | null> {
+export async function getGameUpdateAdmin(
+  id: string,
+): Promise<GameUpdate | null> {
   const supabase = await createClient()
   const { data } = await supabase
     .from('game_updates')
@@ -501,19 +512,29 @@ export async function listGames(
 // ※ 現運用は全期間公開（掲載期間フィルタは撤廃）。理事会決定で retention を
 //   再導入する場合は、ここで getRetentionYears() による event_date 下限を再適用する。
 export async function listGamesForYearList(): Promise<
-  (Game & { hasResult: boolean })[]
+  (Game & { hasResult: boolean; districts: string[] })[]
 > {
   const supabase = await createClient()
 
+  // 地区予選のある県予選は、その地区一覧も取得（地区絞り込みに使用）。
   const { data, error } = await supabase
     .from('games')
-    .select('*, division:divisions(*)')
+    .select('*, division:divisions(*), district_matches(district)')
     .eq('is_published', true)
     .or(scheduledOr())
     .order('fiscal_year', { ascending: false })
     .order('event_date', { ascending: true, nullsFirst: false })
   if (error) throw error
-  const games = (data ?? []) as unknown as Game[]
+  const rawGames = (data ?? []) as unknown as (Game & {
+    district_matches?: { district: string }[]
+  })[]
+  const districtsById = new Map<string, string[]>(
+    rawGames.map((g) => [
+      g.id,
+      [...new Set((g.district_matches ?? []).map((d) => d.district))],
+    ]),
+  )
+  const games = rawGames as unknown as Game[]
   if (games.length === 0) return []
 
   // 「結果あり」＝永続記録(上位結果 / レガシー結果) か、まだ有効な詳細結果(365日内)。
@@ -535,15 +556,20 @@ export async function listGamesForYearList(): Promise<
       .map((r) => r.game_id as string),
   )
 
-  return games.map((g) => ({ ...g, hasResult: resultSet.has(g.id) }))
+  return games.map((g) => ({
+    ...g,
+    hasResult: resultSet.has(g.id),
+    districts: districtsById.get(g.id) ?? [],
+  }))
 }
 
 export async function getGame(id: string): Promise<{
   game: Game | null
   documents: GameDocument[]
+  districtMatches: DistrictMatchWithDocs[]
 }> {
   const supabase = await createClient()
-  const [{ data: t }, { data: docs }] = await Promise.all([
+  const [{ data: t }, { data: docs }, { data: dms }] = await Promise.all([
     supabase
       .from('games')
       .select('*, division:divisions(*)')
@@ -557,10 +583,17 @@ export async function getGame(id: string): Promise<{
       .eq('game_id', id)
       .eq('is_published', true)
       .order('sort_order'),
+    // 地区予選（県予選ごと 0〜5 件）。資料は game_documents 側に district_match_id で紐づく。
+    supabase
+      .from('district_matches')
+      .select('*')
+      .eq('game_id', id)
+      .order('sort_order')
+      .order('district'),
   ])
   // ③ 詳細結果は掲載から365日で非表示（created_at 基準・動的）。上位結果/レガシー結果は永続。
   const cutoff = retentionCutoff(RESULT_DETAIL_RETENTION_DAYS)
-  const documents = ((docs ?? []) as GameDocument[])
+  const allDocs = ((docs ?? []) as GameDocument[])
     .filter(
       (d) =>
         d.doc_type !== '詳細結果' ||
@@ -571,7 +604,13 @@ export async function getGame(id: string): Promise<{
         DOC_ORDER.indexOf(a.doc_type) - DOC_ORDER.indexOf(b.doc_type) ||
         a.sort_order - b.sort_order,
     )
-  return { game: (t ?? null) as Game | null, documents }
+  // 県予選直下（district_match_id = null）と、地区予選ごと（district_match_id = 値）に仕分け。
+  const documents = allDocs.filter((d) => !d.district_match_id)
+  const districtMatches = ((dms ?? []) as DistrictMatch[]).map((dm) => ({
+    ...dm,
+    documents: allDocs.filter((d) => d.district_match_id === dm.id),
+  }))
+  return { game: (t ?? null) as Game | null, documents, districtMatches }
 }
 
 export async function getGameAdmin(id: string): Promise<{
