@@ -18,6 +18,7 @@ export type GameRow = {
   fiscalYear: number
   divisionName: string | null
   divisionSlug: string | null
+  hasDistrict: boolean
   status: GameStatus
 }
 
@@ -209,6 +210,14 @@ function GameList({ rows }: { rows: GameRow[] }) {
               {g.divisionName && (
                 <span className="mr-2 rounded-full bg-primary/10 px-2.5 py-0.5 align-middle text-sm font-medium text-primary">
                   {g.divisionName}
+                </span>
+              )}
+              {g.hasDistrict && (
+                // 地区予選のある大会の印（議事録: 地区予選のある大会に印→地区予選ページへ。
+                // 地区別データ投入後にリンク化予定。現状は印のみ）。
+                <span className="mr-2 inline-flex items-center gap-1 rounded-full border border-primary/40 bg-primary/5 px-2.5 py-0.5 align-middle text-sm font-medium text-primary">
+                  <MapPin className="size-3.5" aria-hidden />
+                  地区予選
                 </span>
               )}
               {g.title}

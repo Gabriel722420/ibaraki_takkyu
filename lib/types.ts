@@ -46,12 +46,7 @@ export type Form = {
 // '結果' はレガシー（2026以前・WP移行分）。2027大会〜は '上位結果'(永続)/'詳細結果'(365日で非表示)。
 // '連絡' は表示上「お知らせ」（DOC_LABEL で読み替え）。
 export type DocType =
-  | '要項'
-  | '組合せ'
-  | '上位結果'
-  | '詳細結果'
-  | '結果'
-  | '連絡'
+  '要項' | '組合せ' | '上位結果' | '詳細結果' | '結果' | '連絡'
 
 export type Category = {
   id: string
@@ -107,6 +102,7 @@ export type Game = {
   archived_at: string | null
   image_path: string | null
   publish_at: string | null
+  has_district: boolean
   division?: Division | null
 }
 
