@@ -216,14 +216,6 @@ function GameList({ rows }: { rows: GameRow[] }) {
                   {g.divisionName}
                 </span>
               )}
-              {g.hasDistrict && (
-                // 地区予選のある大会の印（議事録: 地区予選のある大会に印→地区予選ページへ。
-                // 地区別データ投入後にリンク化予定。現状は印のみ）。
-                <span className="mr-2 inline-flex items-center gap-1 rounded-full border border-primary/40 bg-primary/5 px-2.5 py-0.5 align-middle text-sm font-medium text-primary">
-                  <MapPin className="size-3.5" aria-hidden />
-                  地区予選
-                </span>
-              )}
               {g.title}
             </span>
             {g.status === 'published' ? (
@@ -237,9 +229,55 @@ function GameList({ rows }: { rows: GameRow[] }) {
               />
             )}
           </Link>
+          {/* 地区予選がある大会は、カード下部に目立つストリップで明示＋詳細の地区予選セクションへ導線。
+              カード本体の Link とは入れ子にしない（アンカーの二重入れ子回避のため sibling 配置）。 */}
+          {g.hasDistrict && <DistrictStrip g={g} />}
         </li>
       ))}
     </ul>
+  )
+}
+
+// 地区予選あり を一覧で明示するストリップ（基調色 #133e96 系）。
+// データ状況で出し分け：district_matches あり＝地区チップ＋「地区予選を見る」導線／
+// has_district=true だが 0件＝「地区予選あり（準備中）」。
+function DistrictStrip({ g }: { g: GameRow }) {
+  const ready = g.districts.length > 0
+  return (
+    <div className="border-t border-primary/15 bg-primary/[0.04] px-4 py-2.5 md:px-5">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+        <span className="inline-flex items-center gap-1 text-sm font-semibold text-primary">
+          <MapPin className="size-4" aria-hidden />
+          地区予選あり{!ready && '（準備中）'}
+        </span>
+        {ready && (
+          <span className="flex flex-wrap items-center gap-1.5">
+            {g.districts.map((d) => (
+              <span
+                key={d}
+                className="rounded-full border border-primary/30 bg-card px-2 py-0.5 text-xs font-medium text-primary"
+              >
+                {d}
+              </span>
+            ))}
+          </span>
+        )}
+        {ready && (
+          <Link
+            href={`/games/${g.id}#district-matches`}
+            className="ml-auto inline-flex items-center gap-0.5 text-sm font-semibold text-primary underline-offset-4 hover:underline"
+          >
+            地区予選を見る
+            <ChevronRight className="size-4" aria-hidden />
+          </Link>
+        )}
+      </div>
+      <p className="mt-1 text-xs text-ink-muted">
+        {ready
+          ? 'この大会には地区予選があります。'
+          : 'この大会には地区予選があります（詳細は順次掲載）。'}
+      </p>
+    </div>
   )
 }
 

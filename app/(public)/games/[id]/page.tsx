@@ -49,9 +49,13 @@ export default async function GameDetail({
         {/* 県予選直下の資料（要項/組合せ/結果 等） */}
         <DocGroups documents={documents} />
 
-        {/* 地区予選セクション（ジュニア・カデットの県予選のみ。地区ごとに要項・組合せ） */}
+        {/* 地区予選セクション（ジュニア・カデットの県予選のみ。地区ごとに要項・組合せ）。
+            一覧カードの「地区予選を見る」からアンカー遷移する先（#district-matches）。 */}
         {districtMatches.length > 0 && (
-          <section className="mt-6 border-t border-hairline pt-6">
+          <section
+            id="district-matches"
+            className="mt-6 scroll-mt-4 border-t border-hairline pt-6"
+          >
             <h2 className="mb-3 flex items-center gap-2 text-lg font-semibold">
               <MapPin className="size-5 text-primary" aria-hidden />
               地区予選
