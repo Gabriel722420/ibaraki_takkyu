@@ -198,9 +198,14 @@ export function GamesBrowser({ rows }: { rows: GameRow[] }) {
 
 function GameList({ rows }: { rows: GameRow[] }) {
   return (
-    <ul className="overflow-hidden rounded-xl border border-hairline bg-card">
+    // 大会ごとに独立カード＋カード間に余白（space-y）。
+    // 地区予選ブロックは同一カード内に内包するため、親子は近く・大会間は離れて見える。
+    <ul className="space-y-2.5">
       {rows.map((g) => (
-        <li key={g.id} className="border-b border-hairline last:border-b-0">
+        <li
+          key={g.id}
+          className="overflow-hidden rounded-xl border border-hairline bg-card"
+        >
           <Link
             href={`/games/${g.id}`}
             className="group flex flex-col gap-1.5 px-4 py-4 transition-colors hover:bg-primary/5 sm:flex-row sm:items-center sm:gap-4 md:px-5"
@@ -249,8 +254,9 @@ function GameList({ rows }: { rows: GameRow[] }) {
 function DistrictStrip({ g }: { g: GameRow }) {
   const have = new Set(g.districts)
   return (
-    <div className="border-t border-primary/15 bg-primary/[0.04] px-4 py-2.5 md:px-5">
-      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
+    // 親カード内に内包。薄い紺トーンの帯＋左の #133e96 縦ライン＋インデントで「子要素」に見せる。
+    <div className="border-t border-hairline bg-primary/[0.04] pl-3 md:pl-4">
+      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 border-l-[3px] border-primary py-2.5 pl-3 md:pl-4">
         <span className="inline-flex shrink-0 items-center gap-1 text-sm font-semibold text-primary">
           <MapPin className="size-4" aria-hidden />
           地区予選
