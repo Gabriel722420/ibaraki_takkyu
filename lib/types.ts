@@ -103,6 +103,7 @@ export type Game = {
   image_path: string | null
   publish_at: string | null
   has_district: boolean
+  notes: string | null // 県大会レベルの周知事項の記事本文テキスト
   division?: Division | null
 }
 
