@@ -39,6 +39,7 @@ export function collectCategoryIds(
 export const DOC_ORDER: DocType[] = [
   '要項',
   '組合せ',
+  '周知事項',
   '上位結果',
   '詳細結果',
   '結果',
@@ -49,6 +50,7 @@ export const DOC_ORDER: DocType[] = [
 export const DOC_LABEL: Record<DocType, string> = {
   要項: '要項',
   組合せ: '組み合わせ',
+  周知事項: '周知事項',
   上位結果: '上位結果',
   詳細結果: '詳細結果',
   結果: '結果',
