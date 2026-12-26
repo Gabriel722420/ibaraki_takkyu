@@ -1,5 +1,6 @@
 import { cookies } from 'next/headers'
 import { SiteFooter } from '@/components/SiteFooter'
+import { SiteBanners } from '@/components/SiteBanners'
 import { PublicHeaderProvider, PublicHeader } from '@/components/PublicHeader'
 
 // 公開サイトの共通レイアウト（2段ヘッダー・文字サイズ切替・フッター）。
@@ -18,6 +19,7 @@ export default async function PublicLayout({
       <div className="site flex min-h-screen flex-col">
         <PublicHeader size={size} />
         <div className="flex-1">{children}</div>
+        <SiteBanners />
         <SiteFooter />
       </div>
     </PublicHeaderProvider>
